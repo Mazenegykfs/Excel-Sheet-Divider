@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Sheet Divider</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- SheetJS for reading and writing Excel files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <!-- Custom Tailwind Configuration to match preferences -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar for aesthetic purposes */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e0f2fe; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #93c5fd; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #60a5fa; 
+        }
+        /* Custom checkbox style to make it larger */
+        .large-checkbox {
+            width: 1.5rem;
+            height: 1.5rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-blue-100 min-h-screen flex flex-col font-sans text-gray-800 pb-20 selection:bg-blue-300">
+
+    <!-- Main Content Area -->
+    <main class="flex-grow flex flex-col items-center p-4 sm:p-8 w-full">
+        
+        <!-- Application Container -->
+        <div class="bg-white/90 backdrop-blur-md shadow-2xl rounded-3xl p-8 sm:p-12 w-full max-w-5xl border border-blue-200 transition-all duration-300">
+            
+            <!-- Thin Title -->
+            <h1 class="text-4xl sm:text-5xl font-extralight text-blue-900 mb-2 text-center tracking-wide">
+                Excel Sheet Divider
+            </h1>
+            <p class="text-xl font-light text-blue-600 mb-10 text-center">
+                Upload a workbook and extract individual sheets
+            </p>
+
+            <!-- Upload Section -->
+            <div id="uploadSection" class="flex flex-col items-center justify-center border-4 border-dashed border-blue-300 rounded-3xl p-12 bg-blue-50 transition-colors duration-300 hover:bg-blue-100">
+                <input type="file" id="fileUpload" accept=".xlsx, .xls, .csv" class="hidden">
+                <label for="fileUpload" class="bg-blue-500 hover:bg-blue-600 text-white px-10 py-5 rounded-2xl text-2xl font-light cursor-pointer transition-transform duration-200 hover:scale-105 shadow-xl flex items-center gap-3">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    Select Excel File
+                </label>
+                <p class="mt-4 text-blue-500 font-light text-lg" id="fileNameDisplay">No file selected yet</p>
+            </div>
+
+            <!-- Workspace Section (Hidden Initially) -->
+            <div id="workArea" class="hidden mt-10">
+                <div class="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4 border-b border-blue-200 pb-4">
+                    <h2 class="text-3xl font-light text-blue-800">Detected Sheets</h2>
+                    <div class="flex gap-4">
+                        <button onclick="toggleAll(true)" class="bg-blue-100 hover:bg-blue-200 text-blue-800 px-6 py-3 rounded-xl text-lg font-light transition-transform duration-200 hover:scale-105 shadow-md border border-blue-300">
+                            Select All
+                        </button>
+                        <button onclick="toggleAll(false)" class="bg-blue-100 hover:bg-blue-200 text-blue-800 px-6 py-3 rounded-xl text-lg font-light transition-transform duration-200 hover:scale-105 shadow-md border border-blue-300">
+                            Deselect All
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sheets List -->
+                <div id="sheetList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-10 max-h-96 overflow-y-auto p-2">
+                    <!-- Checkboxes will be injected here via JavaScript -->
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row justify-center gap-6 border-t border-blue-200 pt-8">
+                    <!-- Green Accept/Execute Button -->
+                    <button onclick="downloadSelected()" class="bg-green-500 hover:bg-green-600 text-white px-10 py-5 rounded-2xl text-2xl font-light transition-transform duration-200 hover:scale-105 shadow-xl flex-1 max-w-sm flex justify-center items-center gap-3">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Download Selected
+                    </button>
+                    
+                    <!-- Red Cancel/Stop Button -->
+                    <button onclick="resetApp()" class="bg-red-500 hover:bg-red-600 text-white px-10 py-5 rounded-2xl text-2xl font-light transition-transform duration-200 hover:scale-105 shadow-xl flex-1 max-w-sm flex justify-center items-center gap-3">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        Clear & Restart
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Required Footer -->
+    <footer class="fixed bottom-0 left-0 w-full bg-blue-900 text-white text-center py-4 text-base sm:text-lg font-light shadow-[0_-4px_15px_rgba(0,0,0,0.2)] z-50">
+        All rights are reserved to Dr. Mazen Badawy – Doctorate of English Teaching & Testing
+    </footer>
+
+    <!-- Custom Modal for Messages (Replacing standard alert()) -->
+    <div id="customModal" class="fixed inset-0 bg-blue-900/50 backdrop-blur-sm hidden items-center justify-center z-[100] opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-3xl p-8 max-w-lg w-full mx-4 shadow-2xl transform scale-95 transition-transform duration-300" id="modalContent">
+            <h3 class="text-3xl font-light text-blue-900 mb-4 text-center">Notice</h3>
+            <p id="modalMessage" class="text-xl font-light text-gray-700 text-center mb-8"></p>
+            <div class="flex justify-center">
+                <button onclick="closeModal()" class="bg-blue-500 hover:bg-blue-600 text-white px-8 py-3 rounded-xl text-xl font-light transition-transform duration-200 hover:scale-105 shadow-lg">
+                    Understood
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        let currentWorkbook = null;
+        let originalFileName = "";
+
+        // Event listener for file upload
+        document.getElementById('fileUpload').addEventListener('change', handleFileUpload);
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Store original name without extension
+            originalFileName = file.name.replace(/\.[^/.]+$/, "");
+            document.getElementById('fileNameDisplay').textContent = `Loaded: ${file.name}`;
+            document.getElementById('fileNameDisplay').classList.replace('text-blue-500', 'text-green-600');
+
+            const reader = new FileReader();
+            
+            // Show loading state (optional visual cue)
+            document.getElementById('uploadSection').classList.add('opacity-50', 'pointer-events-none');
+
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    // Read workbook
+                    currentWorkbook = XLSX.read(data, { type: 'array' });
+                    
+                    // Display sheets
+                    renderSheetList(currentWorkbook.SheetNames);
+                    
+                    // Show work area
+                    document.getElementById('workArea').classList.remove('hidden');
+                    // Hide upload area slightly to focus on sheets, but keep it available
+                    document.getElementById('uploadSection').classList.add('hidden');
+                    
+                } catch (error) {
+                    showModal("Error reading the Excel file. Please ensure it's a valid .xlsx or .xls file.");
+                } finally {
+                    document.getElementById('uploadSection').classList.remove('opacity-50', 'pointer-events-none');
+                }
+            };
+
+            reader.readAsArrayBuffer(file);
+        }
+
+        function renderSheetList(sheetNames) {
+            const container = document.getElementById('sheetList');
+            container.innerHTML = ''; // Clear previous
+
+            if(sheetNames.length === 0) {
+                container.innerHTML = '<p class="text-xl font-light text-red-500">No sheets found in this file.</p>';
+                return;
+            }
+
+            sheetNames.forEach(name => {
+                // Create custom styled checkbox item
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'flex items-center space-x-4 p-4 bg-blue-50 border border-blue-100 rounded-2xl hover:bg-white hover:shadow-md transition-all duration-200 cursor-pointer transform hover:scale-105';
+                
+                // Clicking the div also toggles the checkbox for better UX
+                itemDiv.onclick = function(e) {
+                    if(e.target.tagName !== 'INPUT') {
+                        const cb = document.getElementById('sheet_' + name);
+                        cb.checked = !cb.checked;
+                    }
+                };
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = 'sheet_' + name;
+                checkbox.value = name;
+                checkbox.className = 'large-checkbox accent-green-500';
+                checkbox.checked = true; // Default select all
+
+                const label = document.createElement('label');
+                label.htmlFor = 'sheet_' + name;
+                label.className = 'text-xl font-light text-blue-900 cursor-pointer truncate flex-1';
+                label.textContent = name;
+                label.title = name;
+
+                itemDiv.appendChild(checkbox);
+                itemDiv.appendChild(label);
+                container.appendChild(itemDiv);
+            });
+        }
+
+        function toggleAll(state) {
+            const checkboxes = document.querySelectorAll('#sheetList input[type="checkbox"]');
+            checkboxes.forEach(cb => cb.checked = state);
+        }
+
+        function downloadSelected() {
+            if (!currentWorkbook) {
+                showModal("No workbook loaded.");
+                return;
+            }
+
+            const checkboxes = document.querySelectorAll('#sheetList input[type="checkbox"]:checked');
+            
+            if (checkboxes.length === 0) {
+                showModal("Please select at least one sheet to download.");
+                return;
+            }
+
+            // Loop through selected sheets and trigger download for each
+            let downloadCount = 0;
+            
+            checkboxes.forEach(cb => {
+                const sheetName = cb.value;
+                try {
+                    // Create a new empty workbook
+                    const newWorkbook = XLSX.utils.book_new();
+                    
+                    // Copy the specific sheet to the new workbook
+                    const sheetData = currentWorkbook.Sheets[sheetName];
+                    XLSX.utils.book_append_sheet(newWorkbook, sheetData, sheetName);
+                    
+                    // Construct new file name: exactly as the sheet name
+                    // Replace illegal characters for filenames just in case
+                    const safeSheetName = sheetName.replace(/[\/\\?%*:|"<>]/g, '-');
+                    const outputFileName = `${safeSheetName}.xlsx`;
+                    
+                    // Trigger download
+                    XLSX.writeFile(newWorkbook, outputFileName);
+                    downloadCount++;
+                } catch (error) {
+                    console.error(`Error processing sheet ${sheetName}:`, error);
+                }
+            });
+
+            if(downloadCount > 0) {
+                 // Slight delay to ensure downloads trigger before showing success
+                 setTimeout(() => {
+                    showModal(`Successfully initialized download for ${downloadCount} sheet(s).`);
+                 }, 500);
+            }
+        }
+
+        function resetApp() {
+            // Reset variables
+            currentWorkbook = null;
+            originalFileName = "";
+            
+            // Reset File Input
+            document.getElementById('fileUpload').value = '';
+            document.getElementById('fileNameDisplay').textContent = 'No file selected yet';
+            document.getElementById('fileNameDisplay').classList.replace('text-green-600', 'text-blue-500');
+            
+            // Toggle visibility
+            document.getElementById('workArea').classList.add('hidden');
+            document.getElementById('uploadSection').classList.remove('hidden');
+            
+            // Clear lists
+            document.getElementById('sheetList').innerHTML = '';
+        }
+
+        // Custom Modal Logic (replaces alert)
+        const modal = document.getElementById('customModal');
+        const modalContent = document.getElementById('modalContent');
+        
+        function showModal(message) {
+            document.getElementById('modalMessage').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            // Trigger animation frame for transition
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+                modalContent.classList.add('scale-100');
+            });
+        }
+
+        function closeModal() {
+            modal.classList.add('opacity-0');
+            modalContent.classList.remove('scale-100');
+            modalContent.classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300); // Wait for transition to finish
+        }
+
+    </script>
+</body>
+</html>
